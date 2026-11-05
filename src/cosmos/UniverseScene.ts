@@ -376,7 +376,7 @@ export function mountUniverse(host: HTMLElement) {
     if (flight.mode !== 'flight' && flight.mode !== 'exploring') return null;
     raycaster.setFromCamera(pointer, rig.camera);
     const hits = raycaster.intersectObjects(targets.map((target) => target.mesh), false);
-    const hit = hits.find((entry) => entry.distance < 110);
+    const hit = exploredSystem ? hits[0] : hits.find((entry) => entry.distance < 110);
     const target = hit ? targets.find((target) => target.mesh === hit.object) ?? null : null;
     if (exploredSystem && (!target?.satellite || target.planet.id !== exploredSystem.data.id)) return null;
     return target;
@@ -390,7 +390,7 @@ export function mountUniverse(host: HTMLElement) {
       view.copy(world).applyMatrix4(camera.matrixWorldInverse);
       const distance = camera.position.distanceTo(world);
       const exploringThisSystem = selected?.planet.id === label.target.planet.id;
-      const near = label.target.satellite ? distance < (exploringThisSystem ? 160 : 47) : distance < 105;
+      const near = label.target.satellite ? exploringThisSystem || distance < 47 : distance < 105;
       const visibleMode = (flight.mode === 'flight' && !label.target.satellite) || (flight.mode === 'exploring' && exploringThisSystem && label.target.satellite && ((label.target === selected && exploredSystem?.orbit.isFrontAligned) || label.target === hovered));
       // Label anchors sit above their own sphere, in world space, so perspective is real.
       label.anchor.copy(world); label.anchor.y += label.target.radius + (label.target.satellite ? .6 : 1.5);
@@ -474,7 +474,10 @@ export function mountUniverse(host: HTMLElement) {
     key.position.set(-25, 28, -flight.distance + 35); key.target.position.set(0, 0, -flight.distance - 50);
     rim.position.set(30, 8, -flight.distance - 35); rim.target.position.set(0, 0, -flight.distance);
     const animateOrbit = !motion.matches && flight.mode !== 'exploring';
-    systems.forEach((system) => system.update(dt, animateOrbit, motion.matches));
+    systems.forEach((system) => {
+      const guideDistance = system === exploredSystem ? 0 : rig.camera.position.distanceTo(system.planet.group.position);
+      system.update(dt, animateOrbit, motion.matches, guideDistance);
+    });
     syncOrbitSelection();
     blackHole.update(dt, rig.camera, motion.matches, !!exploredSystem);
     motto.update(elapsed, rig.camera, motion.matches);

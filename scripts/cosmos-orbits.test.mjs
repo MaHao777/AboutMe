@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { orbitFrontAngle, planetVisualRadius, satelliteOrbitPosition, satelliteOrbitRadius, SATELLITE_CLEARANCE } from '../src/cosmos/orbits.ts';
-import { universeData } from '../src/cosmos/universeData.ts';
+import { ACCRETION_OUTER_RADIUS, BLACK_HOLE_Y, BLACK_HOLE_Z, universeData } from '../src/cosmos/universeData.ts';
+
+test('the contact planet and its complete satellite orbits clear the black hole disk', () => {
+  const contact = universeData.find((planet) => planet.id === 'contact');
+  const [x, y, z] = contact.position;
+  const centerDistance = Math.hypot(x, y - BLACK_HOLE_Y, z - BLACK_HOLE_Z);
+  const extent = Math.max(planetVisualRadius(contact), ...contact.satellites.map(
+    (moon) => satelliteOrbitRadius(contact, moon) + moon.radius,
+  ));
+  assert.ok(centerDistance - extent > ACCRETION_OUTER_RADIUS + SATELLITE_CLEARANCE);
+});
 
 test('all satellites clear their planet, halo and rings throughout a complete orbit', () => {
   for (const planet of universeData) {

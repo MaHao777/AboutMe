@@ -26,7 +26,8 @@ export class CameraController {
 
   update(dt: number, distance: number, velocity: number, focus: CameraFocus | null, transit = 0, reducedMotion = false) {
     let roll = 0;
-    let fov = focus ? 53 : 53 + Math.abs(velocity) * .025;
+    const portraitWidening = 22 * (1 - MathUtils.smoothstep(this.camera.aspect, .42, .9));
+    let fov = focus ? 53 : 53 + portraitWidening + Math.abs(velocity) * .025;
     if (focus) {
       const scale = Math.max(2.6, focus.radius);
       const direction = this.focusViewDirection(scale, focus.panelFraction);

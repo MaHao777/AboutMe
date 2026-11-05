@@ -21,7 +21,9 @@ export class Planet {
     if (data.ring) {
       const ring = new Mesh(new RingGeometry(1.19, PLANET_RING_OUTER_SCALE, 160, 2), createPlanetRing(data.color, data.id === 'life'));
       ring.scale.setScalar(data.radius);
-      ring.rotation.set(1.1, .18, -.28); this.group.add(ring);
+      if (data.id === 'life') ring.rotation.set(1.21, -.32, .24);
+      else ring.rotation.set(.84, .42, -.28);
+      this.group.add(ring);
     }
   }
 

@@ -3,14 +3,13 @@ import {
   Group, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, Vector4,
 } from 'three';
 import type { Camera } from 'three';
-import { BLACK_HOLE_Z } from './universeData';
+import { ACCRETION_OUTER_RADIUS, BLACK_HOLE_Y, BLACK_HOLE_Z } from './universeData';
 import {
   accretionHalfThickness, accretionLight, LENS_JOIN_END, LENS_JOIN_START,
   LENS_RADIUS, LENS_SHOULDER_COEFFICIENTS,
 } from './accretionProfile';
 
 export const EVENT_HORIZON_RADIUS = 22;
-export const ACCRETION_OUTER_RADIUS = 112;
 const DISK_ROLL = .13;
 
 const vertex = /* glsl */ `
@@ -75,7 +74,7 @@ export class BlackHole {
 
   constructor() {
     this.group.name = 'cinematic-black-hole';
-    this.group.position.set(0, 1.3, BLACK_HOLE_Z);
+    this.group.position.set(0, BLACK_HOLE_Y, BLACK_HOLE_Z);
     this.group.add(this.profile);
     const geometry = new PlaneGeometry(244, 126);
 
