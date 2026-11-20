@@ -8,6 +8,10 @@ export class CameraController {
   private look = new Vector3();
   private desiredPosition = new Vector3();
   private desiredLook = new Vector3();
+  private readonly entryPosition = new Vector3();
+  private readonly entryLook = new Vector3();
+  private entryFov = 53;
+  private entering = false;
 
   constructor() { this.snap(0); }
 
@@ -19,6 +23,7 @@ export class CameraController {
   }
 
   snap(distance: number) {
+    this.entering = false;
     this.camera.position.set(0, 6.3, -distance + 17);
     this.look.set(0, .2, -distance - 24);
     this.camera.lookAt(this.look);
@@ -36,14 +41,26 @@ export class CameraController {
     } else {
       this.desiredPosition.set(0, 6.3 + Math.abs(velocity) * .009, -distance + 17 + Math.abs(velocity) * .018);
       this.desiredLook.set(0, .2, -distance - 24);
+      if (!reducedMotion) {
+        const approach = MathUtils.smoothstep(distance, -BLACK_HOLE_Z - 125, -BLACK_HOLE_Z - 22);
+        this.desiredPosition.x = 7 * Math.sin(approach * Math.PI * .5);
+        this.desiredPosition.y -= 2.15 * approach;
+        this.desiredLook.lerp(new Vector3(0, 1.3, BLACK_HOLE_Z), approach);
+      }
     }
     if (!focus && transit > 0 && !reducedMotion) {
       if (transit < .5) {
+        if (!this.entering) {
+          this.entryPosition.copy(this.camera.position);
+          this.entryLook.copy(this.look);
+          this.entryFov = this.camera.fov;
+          this.entering = true;
+        }
         const plunge = (transit * 2) ** 2;
-        this.desiredPosition.set(0, MathUtils.lerp(6.3, 1.3, plunge), MathUtils.lerp(-distance + 17, BLACK_HOLE_Z - 8, plunge));
-        this.desiredLook.set(0, 1.3, BLACK_HOLE_Z - 65);
-        fov = 53 + plunge * 25;
-        roll = Math.sin(transit * Math.PI) * .17;
+        this.desiredPosition.copy(this.entryPosition).lerp(new Vector3(0, 1.3, BLACK_HOLE_Z - 8), plunge);
+        this.desiredLook.copy(this.entryLook).lerp(new Vector3(0, 1.3, BLACK_HOLE_Z - 65), plunge);
+        fov = this.entryFov + plunge * 9;
+        roll = Math.sin(transit * Math.PI * 2) * .035;
       } else {
         const emerge = (1 - transit) * 2;
         this.desiredPosition.set(0, 6.3 + emerge, 17 - emerge * 8);

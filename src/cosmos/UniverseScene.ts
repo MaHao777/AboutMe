@@ -57,12 +57,13 @@ export function mountUniverse(host: HTMLElement) {
   const rig = new CameraController();
   const flight = new FlightController(ROUTE_LENGTH);
   const ship = new Spaceship(); scene.add(ship.group);
-  const blackHole = new BlackHole(); scene.add(blackHole.group);
+  const blackHole = new BlackHole(import.meta.env.BASE_URL, renderer.extensions.has('OES_texture_float_linear'));
+  scene.add(blackHole.group);
   const motto = new ParticleMotto(); scene.add(motto.group);
   const warp = new WarpTransit(); scene.add(warp.group);
   const systems = universeData.map((data) => new PlanetSystem(data));
   systems.forEach((system) => scene.add(system.planet.group));
-  addStarfield(scene);
+  addForegroundStars(scene);
 
   const targets: ExploreTarget[] = [];
   const labels: SceneLabel[] = [];
@@ -465,7 +466,7 @@ export function mountUniverse(host: HTMLElement) {
       const t = Math.max(0, Math.min(1, (value - a) / (b - a)));
       return t * t * (3 - 2 * t);
     };
-    const shipScale = motion.matches || transit === 0 ? 1 : departing ? 1 - smoothRange(.08, .28, transit) : smoothRange(.75, .94, transit);
+    const shipScale = motion.matches || transit === 0 || departing ? 1 : smoothRange(.75, .94, transit);
     const shipDistance = departing && !motion.matches ? flight.distance + (-BLACK_HOLE_Z + 10 - flight.distance) * (transit * 2) ** 2 : flight.distance;
     ship.update(shipDistance, departing && !motion.matches ? 48 : flight.velocity, time, motion.matches);
     ship.group.scale.setScalar(Math.max(.001, shipScale));
@@ -479,7 +480,7 @@ export function mountUniverse(host: HTMLElement) {
       system.update(dt, animateOrbit, motion.matches, guideDistance);
     });
     syncOrbitSelection();
-    blackHole.update(dt, rig.camera, motion.matches, !!exploredSystem);
+    blackHole.update(dt, motion.matches, !!exploredSystem, rig.camera);
     motto.update(elapsed, rig.camera, motion.matches);
     warp.update(transit, rig.camera, motion.matches, width / Math.max(1, height));
     renderer.render(scene, rig.camera);
@@ -497,6 +498,7 @@ export function mountUniverse(host: HTMLElement) {
     disposed = true; cancelAnimationFrame(frame); abort.abort(); resizeObserver.disconnect(); panelResizeObserver.disconnect();
     clearTimeout(hoverExit);
     panel.dispose(); labelLayer.replaceChildren();
+    blackHole.dispose();
     const geometries = new Set<BufferGeometry>();
     const materials = new Set<import('three').Material>();
     scene.traverse((object) => {
@@ -512,21 +514,25 @@ export function mountUniverse(host: HTMLElement) {
   };
 }
 
-function addStarfield(scene: Scene) {
+function addForegroundStars(scene: Scene) {
   const positions: number[] = [];
   const colors: number[] = [];
   let seed = 777;
   const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  for (let i = 0; i < 2800; i++) {
+  for (let i = 0; i < 930; i++) {
     let x = (random() - .5) * 450;
     const y = (random() - .5) * 280;
     if (Math.abs(x) < 22 && Math.abs(y) < 14) x += x < 0 ? -25 : 25;
-    positions.push(x, y, 110 - random() * 850);
+    positions.push(x, y, 110 - random() * 340);
     const brightness = .28 + random() * .55;
     colors.push(brightness * .85, brightness * .92, brightness);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  scene.add(new Points(geometry, new PointsMaterial({ size: .23, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: .8 })));
+  const stars = new Points(geometry, new PointsMaterial({
+    size: .23, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: .8, depthWrite: false,
+  }));
+  stars.renderOrder = -1;
+  scene.add(stars);
 }
