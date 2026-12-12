@@ -22,7 +22,10 @@ export interface PlanetData extends ContentEntry {
 export const ROUTE_LENGTH = 328;
 export const BLACK_HOLE_Z = -350;
 export const BLACK_HOLE_Y = 1.3;
+export const BLACK_HOLE_HORIZON_RADIUS = 10.2;
 export const ACCRETION_OUTER_RADIUS = 112;
+export const BLACK_HOLE_CAPTURE_DISTANCE = -BLACK_HOLE_Z - 72;
+export const BLACK_HOLE_DIVE_DISTANCE = -BLACK_HOLE_Z + 58;
 function satellite(id: SatelliteId, radius: number, orbit: number, phase: number): SatelliteData {
   return { ...satelliteContent[id], id, detailId: id, radius, orbit, phase };
 }

@@ -34,6 +34,7 @@ export class Planet {
   update(dt: number, animate = true, reducedMotion = false) {
     if (animate) this.mesh.rotation.y += dt * .055;
     this.glow += (this.glowTarget - this.glow) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 10));
+    this.mesh.material.uniforms.uHighlight.value = this.glow;
     this.halo.material.uniforms.uHighlight.value = this.glow;
   }
 }

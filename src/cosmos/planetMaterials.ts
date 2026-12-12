@@ -47,8 +47,9 @@ float grid(float x, float frequency, float width) { return line(fract(x * freque
 void main() {
   vec3 p = normalize(vLocal), n = normalize(vWorldNormal);
   vec3 view = normalize(cameraPosition - vWorldPosition);
-  vec3 light = normalize(vec3(-.7, .8, 1.15));
-  float diffuse = max(dot(n, light), 0.0);
+  vec3 light = normalize(vec3(-.94, .68, .48));
+  float sun = dot(n, light);
+  float diffuse = smoothstep(-.16,.22,sun) * max(.0, sun + .09);
   float facing = max(dot(n, view), 0.0);
   float rim = pow(1.0 - facing, 3.5);
   float longitude = atan(p.z, p.x) / 6.2831853 + .5;
@@ -60,7 +61,7 @@ void main() {
 
   if (uTheme < .5) {
     // A warm observatory globe: weathered amber, engraved meridians and a gold equator.
-    float bands = fbm(vec3(p.x * 2.5, p.y * 16.0, p.z * 2.5));
+    float bands = fbm(vec3(p.x * 3., p.y * 28. + terrain * 3., p.z * 3.));
     base = mix(vec3(.115,.054,.018), vec3(.63,.35,.115), smoothstep(.15,.8,bands));
     base = mix(base, vec3(.88,.67,.31), .24 * smoothstep(.56,.75,terrain));
     float meridians = max(grid(longitude, 16.0, .008), grid(latitude, 10.0, .010));
@@ -80,9 +81,11 @@ void main() {
     // Optical research: inky sapphire, concentric interference and a luminous caustic.
     float wave = sin(p.y * 27.0 + sin(p.x * 9.0 + p.z * 5.0) * 1.8 + terrain * 4.0);
     float waveLine = pow(.5 + .5 * wave, 15.0);
+    float fringe = pow(.5 + .5 * cos(58. * p.y + terrain * 14.), 8.);
+    waveLine *= .5 + .5 * terrain;
     base = mix(vec3(.013,.06,.105), vec3(.045,.27,.38), terrain);
     base += vec3(.03,.14,.18) * (.5 + .5 * wave);
-    emission = vec3(.14,.72,.92) * waveLine * .38;
+    emission = vec3(.14,.72,.92) * waveLine * .38 + vec3(.16,.25,.78) * fringe * .16;
     float pole = line(p.y + .1 * p.x, .008);
     emission += vec3(.63,.97,1.0) * pole * .5;
     // A circular optical aperture cuts through the wider interference field.
@@ -101,7 +104,8 @@ void main() {
     float seam = smoothstep(.45, .49, max(cell.x, cell.y));
     float tileNoise = hash(vec3(floor(tile), 5.0));
     base = mix(vec3(.085,.072,.135), vec3(.15,.132,.215), tileNoise);
-    base *= 1.0 - .8 * seam;
+    float bevel = smoothstep(.38,.45,max(cell.x,cell.y)) * (1. - seam);
+    base *= 1.0 - .8 * seam + bevel * (.25 + tileNoise);
     float power = line(p.y, .011) + line(p.y - .43, .005) * .35;
     emission = vec3(.63,.38,1.0) * (power * .55 + seam * .06);
     // Recessed ventilation bays alternate with enamel panels and amber status lamps.
@@ -122,7 +126,7 @@ void main() {
     base = mix(ocean, earth, land) + vec3(.07,.17,.12) * coast;
     float ice = smoothstep(.86,.98,abs(p.y) + terrain * .08);
     base = mix(base, vec3(.66,.76,.70), ice);
-    float cloud = smoothstep(.64,.78,fbm(p * 8.0 + vec3(p.y * 3.0,0,0)));
+    float cloud = smoothstep(.64,.78,fbm(p * 9.0 + vec3(p.y * 5.0,terrain * 3.,terrain * 2.)));
     base = mix(base, vec3(.67,.78,.72), cloud * .62);
     // Pale mountain spines and turquoise shallows remain readable from flight.
     float ridge = 1. - smoothstep(.015,.12,abs(terrain - .52));
@@ -135,9 +139,11 @@ void main() {
     float b = line(dot(p, normalize(vec3(-.7,.3,.4))), .009);
     float c = line(dot(p, normalize(vec3(.3,-.7,.65))), .009);
     float routes = max(a,max(b,c));
+    float aurora = abs(dot(p, normalize(vec3(.4,.7,.6))));
+
     float nodes = max(a*b, max(b*c,c*a));
     base = mix(vec3(.035,.016,.036), vec3(.17,.065,.095), terrain);
-    emission = vec3(1.0,.46,.43) * (routes * .28 + nodes * 1.1);
+    emission = vec3(1.0,.46,.43) * (routes * .38 + .13 * exp(-aurora * 23.) + nodes * 1.1);
     float latitudeBand = grid(latitude, 10.0, .012);
     base += vec3(.04,.015,.025) * latitudeBand;
     // Relay stations sit at the crossings of two great-circle antenna paths.
@@ -149,10 +155,17 @@ void main() {
     metal = .8;
   }
   float specular = pow(max(dot(n,normalize(light + view)),0.0), mix(28.0,85.0,metal));
-  vec3 lighting = base * (.16 + diffuse * 1.22);
+  // Use surface derivatives for relief without another noise pass.
+  float relief = dot(base, vec3(.3,.55,.15));
+  vec2 slope = vec2(dFdx(relief), dFdy(relief));
+  float detail = 1. - smoothstep(.012,.045,length(fwidth(p)));
+  float grain = clamp(dot(slope,vec2(-1.,.75)), -.14,.14);
+  vec3 lighting = base * (vec3(.038,.052,.09) + diffuse * (1.24 + grain * detail * 2.));
+  vec3 reflection = mix(vec3(.82,.91,1.),uColor,.45);
+  lighting += reflection * pow(max(dot(n,normalize(vec3(.85,.3,-.48))),0.),5.) * .24;
   lighting += vec3(.72,.86,1.0) * specular * metal * .42;
-  lighting += emission * .75;
-  lighting += uColor * rim * .12;
+  lighting += emission * (.41 + .39 * diffuse + .24 * uHighlight);
+  lighting += reflection * rim * (.08 + .38 * diffuse + .25 * uHighlight);
   gl_FragColor = vec4(lighting,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -173,8 +186,9 @@ void main() {
   vec3 view = normalize(cameraPosition - vWorldPosition);
   float facing = abs(dot(normalize(vWorldNormal),view));
   // Fade at both shell boundaries, rather than drawing a hard glowing rim.
-  float edge = exp(-pow((facing-.17)/.16,2.0)) * smoothstep(0.0,.085,facing);
-  gl_FragColor = vec4(uColor, edge * (.045 + uHighlight * .12));
+  float d = (facing-.17)/.16;
+  float edge = exp(-d*d) * smoothstep(0.0,.085,facing);
+  gl_FragColor = vec4(uColor, edge * (.12 + uHighlight * .18));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
@@ -193,7 +207,7 @@ varying vec3 vPosition;
 void main() {
   float radius = length(vPosition.xy);
   float normalizedRadius = (radius - 1.19) / .36;
-  float fine = sin(radius * 390.0) * .5 + .5;
+  float fine = sin(radius * 390.0) * .5 * (1. - smoothstep(.003,.016,fwidth(radius))) + .5;
   float broad = .5 + .5 * sin(radius * 73.0 + sin(radius * 127.0) * .6);
   float gap = 1.0 - smoothstep(.018,.024,abs(radius - 1.36));
   float opacity = (.15 + fine * .25 + broad * .16) * (1.0 - gap * .9);
@@ -203,6 +217,10 @@ void main() {
       + ticks * .55 * smoothstep(1.38,1.42,radius) * (1. - smoothstep(1.46,1.48,radius));
   }
   opacity *= smoothstep(0.0,.06,normalizedRadius) * (1.0 - smoothstep(.92,1.0,normalizedRadius));
+  vec2 axis = normalize(vec2(.92,-.39));
+  float shadow = smoothstep(.0,.5,dot(vPosition.xy,axis)) *
+    (1. - smoothstep(.66,.98,abs(dot(vPosition.xy,vec2(-axis.y,axis.x)))));
+  opacity *= 1. - shadow * .7;
   vec3 tint = mix(uColor, vec3(.8,.88,.76), uOrganic * .2 + fine * .12);
   gl_FragColor = vec4(tint,opacity);
   #include <tonemapping_fragment>

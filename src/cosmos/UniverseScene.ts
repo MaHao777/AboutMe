@@ -1,6 +1,6 @@
 import {
   ACESFilmicToneMapping, AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute,
-  FogExp2, HemisphereLight, Line, Mesh, PerspectiveCamera,
+  FogExp2, HemisphereLight, Line, MathUtils, Mesh, PerspectiveCamera,
   Points, PointsMaterial, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { BlackHole } from './BlackHole';
@@ -10,8 +10,7 @@ import { PlanetInfoPanel } from './PlanetInfoPanel';
 import { PlanetSystem } from './PlanetSystem';
 import { Spaceship } from './Spaceship';
 import { ParticleMotto } from './ParticleMotto';
-import { WarpTransit } from './WarpTransit';
-import { BLACK_HOLE_Z, ROUTE_LENGTH, universeData } from './universeData';
+import { BLACK_HOLE_CAPTURE_DISTANCE, BLACK_HOLE_DIVE_DISTANCE, ROUTE_LENGTH, universeData } from './universeData';
 import type { ContentEntry, PlanetData } from './universeData';
 import { orbitFrontAngle } from './orbits';
 
@@ -55,12 +54,11 @@ export function mountUniverse(host: HTMLElement) {
   const rim = new DirectionalLight('#6697d4', 1.4);
   rim.position.set(35, 12, -90); scene.add(rim, rim.target);
   const rig = new CameraController();
-  const flight = new FlightController(ROUTE_LENGTH);
+  const flight = new FlightController(ROUTE_LENGTH, BLACK_HOLE_CAPTURE_DISTANCE, BLACK_HOLE_DIVE_DISTANCE);
   const ship = new Spaceship(); scene.add(ship.group);
   const blackHole = new BlackHole(import.meta.env.BASE_URL, renderer.extensions.has('OES_texture_float_linear'));
   scene.add(blackHole.group);
   const motto = new ParticleMotto(); scene.add(motto.group);
-  const warp = new WarpTransit(); scene.add(warp.group);
   const systems = universeData.map((data) => new PlanetSystem(data));
   systems.forEach((system) => scene.add(system.planet.group));
   addForegroundStars(scene);
@@ -421,9 +419,16 @@ export function mountUniverse(host: HTMLElement) {
       if (!hidden) {
         // 按动画中的实际高度避让页眉，展开时锚点不会突然跳动。
         const labelHeight = label.element.offsetHeight || (label.target.satellite ? 58 : 70);
-        const outwardX = x + (label.target.satellite ? 0 : x < width/2 ? -64 : 64);
+        const outwardX = x + (label.target.satellite ? 0 : 64 * Math.tanh((x - width / 2) / 66));
         const labelX = Math.max(labelWidth / 2 + 12, Math.min(width - labelWidth / 2 - 12, outwardX));
-        const labelY = Math.max(topInset + labelHeight, Math.min(height - 45, y));
+        let anchorY = y;
+        if (width <= 700 && label.target.satellite && exploredSystem && focusedPosition) {
+          projected.copy(focusedPosition);
+          projected.y += exploredSystem.extent;
+          projected.project(camera);
+          anchorY = Math.min(y, (.5 - projected.y * .5) * height - 10);
+        }
+        const labelY = Math.max(topInset + labelHeight, Math.min(height - 45, anchorY));
         label.element.style.transform = `translate3d(${labelX}px,${labelY}px,0) translate(-50%,-100%)`;
         label.element.style.setProperty('--label-opacity', String(label.target.satellite ? 1 : Math.max(0, Math.min(1, (110 - distance) / 25))));
       }
@@ -450,30 +455,29 @@ export function mountUniverse(host: HTMLElement) {
     }
   }
 
+  const intro = host.querySelector<HTMLElement>('[data-flight-intro]')!;
   function render(timestamp: number) {
     if (disposed || contextLost || document.hidden) return;
     const elapsed = lastTime ? Math.max(0, (timestamp - lastTime) / 1000) : 1 / 60;
     const dt = Math.min(.05, elapsed);
     lastTime = timestamp; time += dt; stateTime += dt;
-    flight.update(dt);
+    flight.update(dt, motion.matches);
     if (flight.loops !== lastLoops) {
-      rig.snap(0); ship.update(0, 0, time, motion.matches); lastLoops = flight.loops;
+      rig.snap(0); lastLoops = flight.loops;
       live.textContent = '已穿过黑洞，回到宇宙起点。';
     }
+    const showIntro = flight.mode === 'flight' && flight.distance < 13;
+    if (intro.classList.contains('is-visible') !== showIntro) intro.classList.toggle('is-visible', showIntro);
     const transit = flight.transitProgress;
-    const departing = flight.mode === 'departing';
-    const smoothRange = (a: number, b: number, value: number) => {
-      const t = Math.max(0, Math.min(1, (value - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    };
-    const shipScale = motion.matches || transit === 0 || departing ? 1 : smoothRange(.75, .94, transit);
-    const shipDistance = departing && !motion.matches ? flight.distance + (-BLACK_HOLE_Z + 10 - flight.distance) * (transit * 2) ** 2 : flight.distance;
-    ship.update(shipDistance, departing && !motion.matches ? 48 : flight.velocity, time, motion.matches);
-    ship.group.scale.setScalar(Math.max(.001, shipScale));
-    ship.group.visible = !exploredSystem && shipScale > .005;
-    rig.update(dt, flight.distance, flight.velocity, focusedPosition && exploredSystem ? { position: focusedPosition, radius: exploredSystem.extent, panelFraction: focusPanelFraction } : null, transit, motion.matches);
-    key.position.set(-25, 28, -flight.distance + 35); key.target.position.set(0, 0, -flight.distance - 50);
-    rim.position.set(30, 8, -flight.distance - 35); rim.target.position.set(0, 0, -flight.distance);
+    const departure = motion.matches ? null : flight.departure;
+    const distance = departure?.distance ?? flight.distance;
+    const velocity = departure?.speed ?? flight.velocity;
+    const arrivalScale = !motion.matches && flight.mode === 'arriving' ? MathUtils.smoothstep(transit, .63, .92) : 1;
+    const shipVisible = ship.update(distance, velocity, time, motion.matches, !!departure, arrivalScale);
+    ship.group.visible = !exploredSystem && shipVisible;
+    rig.update(dt, distance, velocity, focusedPosition && exploredSystem ? { position: focusedPosition, radius: exploredSystem.extent, panelFraction: focusPanelFraction } : null, transit, motion.matches);
+    key.position.set(-25, 28, -distance + 35); key.target.position.set(0, 0, -distance - 50);
+    rim.position.set(30, 8, -distance - 35); rim.target.position.set(0, 0, -distance);
     const animateOrbit = !motion.matches && flight.mode !== 'exploring';
     systems.forEach((system) => {
       const guideDistance = system === exploredSystem ? 0 : rig.camera.position.distanceTo(system.planet.group.position);
@@ -482,7 +486,6 @@ export function mountUniverse(host: HTMLElement) {
     syncOrbitSelection();
     blackHole.update(dt, motion.matches, !!exploredSystem, rig.camera);
     motto.update(elapsed, rig.camera, motion.matches);
-    warp.update(transit, rig.camera, motion.matches, width / Math.max(1, height));
     renderer.render(scene, rig.camera);
     if (pointerInside) setHover(pick());
     updateLabels(rig.camera);

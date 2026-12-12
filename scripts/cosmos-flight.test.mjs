@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARRIVAL_DURATION, DEPARTURE_DURATION, FlightController } from '../src/cosmos/FlightController.ts';
+import {
+  BLACK_HOLE_CAPTURE_DISTANCE, BLACK_HOLE_DIVE_DISTANCE, BLACK_HOLE_HORIZON_RADIUS, BLACK_HOLE_Z, ROUTE_LENGTH,
+} from '../src/cosmos/universeData.ts';
 
 const tick = (flight, seconds) => {
   for (let elapsed = 0; elapsed < seconds; elapsed += 1 / 120) flight.update(1 / 120);
@@ -58,6 +61,29 @@ test('black hole resets all input once behind the fade and permits another voyag
   assert.equal(flight.loops, 1);
   flight.wheel(100); tick(flight, 1);
   assert.ok(flight.distance > 0);
+});
+
+test('coasting across the capture boundary starts a dive that reverse input cannot interrupt', () => {
+  const flight = new FlightController(ROUTE_LENGTH, BLACK_HOLE_CAPTURE_DISTANCE, BLACK_HOLE_DIVE_DISTANCE);
+  flight.flightProgress = (BLACK_HOLE_CAPTURE_DISTANCE - 1.5) / ROUTE_LENGTH;
+  tick(flight, .25);
+  assert.equal(flight.mode, 'flight');
+  flight.wheel(-48); tick(flight, .5);
+  assert.ok(flight.distance < BLACK_HOLE_CAPTURE_DISTANCE - 1.5);
+
+  flight.wheel(200); tick(flight, .5);
+  assert.equal(flight.mode, 'departing');
+  assert.ok(flight.distance >= BLACK_HOLE_CAPTURE_DISTANCE && flight.distance < ROUTE_LENGTH);
+  const entry = flight.departure;
+  flight.wheel(-240); flight.hold(-1); tick(flight, .6);
+  assert.ok(flight.departure.distance > entry.distance);
+  assert.ok(flight.departure.speed > entry.speed);
+  tick(flight, .8);
+  assert.ok(flight.departure.distance > -BLACK_HOLE_Z + BLACK_HOLE_HORIZON_RADIUS);
+  tick(flight, DEPARTURE_DURATION + ARRIVAL_DURATION);
+  assert.equal(flight.mode, 'flight');
+  assert.equal(flight.distance, 0);
+  assert.equal(flight.loops, 1);
 });
 
 test('manual restart ignores repeated triggers and resets only under the covered transit seam', () => {

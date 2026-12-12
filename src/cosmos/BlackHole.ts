@@ -7,12 +7,12 @@ import type { PerspectiveCamera } from 'three';
 import { decodeRayTable, RAY_DEFLECTION_SIZE, RAY_INVERSE_RADIUS_SIZE } from './blackHoleOptics';
 import fragmentShader from './shaders/black-hole.frag.glsl?raw';
 import brunetonTrace from './shaders/bruneton-trace.glsl?raw';
-import { ACCRETION_OUTER_RADIUS, BLACK_HOLE_Y, BLACK_HOLE_Z } from './universeData';
+import { ACCRETION_OUTER_RADIUS, BLACK_HOLE_HORIZON_RADIUS, BLACK_HOLE_Y, BLACK_HOLE_Z } from './universeData';
 
-const horizonRadius = 10.2;
+const horizonRadius = BLACK_HOLE_HORIZON_RADIUS;
 const skyWidth = 3072;
 const skyHeight = 1536;
-const holeToWorld = new Matrix4().makeRotationFromEuler(new Euler(-Math.PI / 2 + .012, 0, .057, 'ZYX'));
+const holeToWorld = new Matrix4().makeRotationFromEuler(new Euler(-Math.PI / 2 + .105, 0, .145, 'ZYX'));
 const worldToHole = holeToWorld.clone().invert();
 
 export class BlackHole {

@@ -41,7 +41,7 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
 .satellite-label[data-visible="true"] .label-surface::before { opacity: var(--label-opacity, 1); }
 .satellite-label strong { font-size: 12px; letter-spacing: .04em; }
 .satellite-label .label-index { font-size: 8px; }
-.info-panel { position: absolute; top: 111px; right: 3.5%; bottom: 20px; width: min(370px, 36%); z-index: 6; display: flex; flex-direction: column; isolation: isolate; transition: width .38s ease; }
+.info-panel { position: absolute; top: 111px; right: 3.5%; bottom: 20px; width: min(370px, 36%); z-index: 6; display: flex; flex-direction: column; isolation: isolate; transition: width .44s cubic-bezier(.22,1,.36,1); animation: panel-in .5s .07s cubic-bezier(.22,1,.36,1) backwards; }
 .info-panel[data-level="detail"] { width: min(1040px, 82%); }
 .panel-glass { position: absolute; inset: -28px -3.5vw -22px clamp(-220px, -15vw, -90px); pointer-events: none; z-index: -1; }
 /* Masks stay on the blur layers themselves; an ancestor mask would isolate their backdrop. */
@@ -64,7 +64,7 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
 .panel-content p { font-size: 13px; line-height: 2.1; color: #becbd9; margin: 0 0 18px; }
 .content-link { display: inline-block; color: #e0eaf2; font-size: 12px; margin: 4px 0 0; border: 0; background: none; border-bottom: 1px solid #a0b3c071; padding: 0 0 5px; }
 .panel-satellites { padding: 4px 24px 0; flex-shrink: 0; }
-.panel-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel-detail { width: min(1040px, 82vw); align-self: flex-end; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .detail-toolbar { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 5px 24px 20px; }
 .detail-back { align-self: flex-start; border: 0; background: none; color: #aab9c8; padding: 0; font-size: 12px; }
 .detail-exit-hint { color: #8194a7; font-size: 10px; line-height: 1.8; }
@@ -73,7 +73,7 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
 .info-panel[data-level="detail"] > .panel-scroll, .info-panel[data-level="detail"] > .panel-satellites { display: none; }
 .info-panel[data-level="detail"] .panel-glass { left: -150px; }
 .info-panel[data-level="detail"] .glass-layer-soft { background: #07101c99; --glass-mask: linear-gradient(90deg, transparent, #000 22%, #000 90%, transparent); }
-.cosmos-detail-document { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.65fr); gap: 36px; animation: detail-reveal .4s ease both; }
+.cosmos-detail-document { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.65fr); gap: 36px; animation: detail-reveal .38s .12s ease both; }
 .cosmos-detail-heading { align-self: start; position: sticky; top: 0; }
 .cosmos-detail-heading h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.5; font-weight: 400; margin: 14px 0 22px; }
 .cosmos-detail-document p, .cosmos-detail-document li { color: #bdcad8; font-size: 13px; line-height: 2; }
@@ -131,7 +131,7 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
 @keyframes detail-reveal { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
 .satellite-entry { border: 0; border-bottom: 1px solid transparent; background: none; text-align: left; padding: 7px 0; margin: 0 16px 6px 0; font-size: 11px; color: #91a4b7; }
 .satellite-entry:hover, .satellite-entry[aria-pressed="true"] { color: var(--planet-color); border-bottom-color: var(--planet-color); }
-.transition-veil { position: absolute; inset: 0; z-index: 15; background: #020306; pointer-events: all; }
+.transition-veil { position: absolute; inset: 0; z-index: 15; background: #000; pointer-events: all; }
 .cosmos-header, .scene-labels { transition: opacity .35s ease; }
 .cosmos[data-state="departing"] .cosmos-header, .cosmos[data-state="arriving"] .cosmos-header,
 .cosmos[data-state="departing"] .scene-labels, .cosmos[data-state="arriving"] .scene-labels { opacity: 0; pointer-events: none; }
@@ -153,7 +153,7 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
   .demo-badge { display: none; }
   .cosmos-header { height: 70px; }
   .info-panel { top: 86px; right: 12px; bottom: 16px; width: 46%; }
-  .info-panel[data-level="detail"] { width: calc(100% - 24px); }
+  .info-panel[data-level="detail"], .panel-detail { width: calc(100vw - 24px); }
   .cosmos-detail-document { grid-template-columns: 1fr; gap: 20px; }
   .cosmos-detail-heading { position: static; }
   .detail-scroll { padding-left: 18px; padding-right: 18px; }
@@ -163,6 +163,7 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
   .panel-content p, .panel-description { font-size: 12px; }
   .panel-top { padding-left: 12px; padding-right: 12px; }
   .panel-satellites { padding-left: 14px; padding-right: 14px; }
+  .satellite-label .label-surface { text-align: center; }
   .panel-glass { right: -12px; left: -82px; }
   .reading-layout { grid-template-columns: 1fr; gap: 35px; padding: 30px 6vw; }
   .reading-nav { position: static; max-height: none; }
@@ -170,4 +171,26 @@ button:focus-visible, a:focus-visible, canvas:focus-visible, [tabindex]:focus-vi
   .reading-content .cosmos-detail-document { grid-template-columns: 1fr; }
   .reading-header { padding: 24px 6vw; }
 }
+@keyframes panel-in { from { opacity: 0; translate: 26px 0; } }
+.back-link, .satellite-entry, .content-link, .panel-top button, .detail-back {
+  transition: color .2s, background-color .2s, border-color .2s;
+}
+.flight-intro {
+  position: absolute; z-index: 1; pointer-events: none; bottom: max(6vh, env(safe-area-inset-bottom)); left: 4%;
+  opacity: 0; transform: translateY(10px); transition: opacity .32s, transform .48s cubic-bezier(.22,1,.36,1);
+  text-shadow: 0 2px 12px #030610;
+}
+.flight-intro.is-visible { opacity: 1; transform: none; }
+.flight-intro h1 { margin: 0; font-size: clamp(28px,3vw,46px); letter-spacing: .12em; font-weight: 500; color: #faf4e9; }
+.flight-intro h1 span { font: 12px Consolas,monospace; letter-spacing: .28em; color: #e6bf87; }
+.flight-intro p { margin: 10px 0 24px; font-size: 14px; letter-spacing: .09em; color: #c2cfdd; }
+.flight-intro small { display: flex; align-items: center; white-space: pre; color: #9cadaf; font-size: 12px; letter-spacing: .08em; }
+.flight-intro small::before { content: ""; width: 32px; height: 1px; margin-right: 12px; background: #dbb47e; }
+.touch-guide { display: none; }
+@media (pointer: coarse) { .touch-guide { display: inline; } .wheel-guide { display: none; } }
+@media (max-width: 700px) {
+  .flight-intro { left: 6%; bottom: max(4vh, env(safe-area-inset-bottom)); }
+  .flight-intro p { margin: 6px 0 14px; font-size: 12px; }
+}
+@media (max-height: 520px) { .flight-intro p { display: none; } .flight-intro h1 { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

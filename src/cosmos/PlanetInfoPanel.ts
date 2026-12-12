@@ -104,6 +104,9 @@ export class PlanetInfoPanel {
 
   open(planet: PlanetData, order: readonly number[]) {
     this.closeDetail(false);
+    this.exit?.cancel();
+    this.exit = undefined;
+    this.panel.inert = false;
     const opening = this.panel.hidden;
     if (opening) this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.panel.style.setProperty('--planet-color', planet.color);
@@ -191,13 +194,26 @@ export class PlanetInfoPanel {
 
   resize() { this.lastPosition = NaN; }
 
+  private exit?: Animation;
+
   hide() {
-    this.closeDetail(false);
-    this.panel.hidden = true;
+    this.panel.inert = true;
+    const finish = () => {
+      this.closeDetail(false);
+      this.panel.hidden = true;
+      this.exit = undefined;
+    };
+    if (this.reducedMotion.matches) finish();
+    else {
+      this.exit = this.panel.animate([{ opacity: 0, translate: '18px 0' }],
+        { duration: 220, easing: 'ease-in' });
+      this.exit.onfinish = finish;
+    }
     this.previousFocus?.focus({ preventScroll: true }); this.previousFocus = null;
   }
 
   dispose() {
+    this.exit?.cancel();
     this.closeDetail(false); this.panel.hidden = true;
     this.closeButton.removeEventListener('click', this.onClose);
     this.reducedMotion.removeEventListener('change', this.motionChange);

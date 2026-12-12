@@ -14,7 +14,11 @@ import BlackHoleMark from './BlackHoleMark.astro';
   </head>
   <body>
     <main class="cosmos" data-cosmos data-state="loading" aria-label="马浩的宇宙">
-      <h1 class="sr-only">马浩 · 苏州大学 · 光电研究与软件开发</h1>
+      <div class="flight-intro" data-flight-intro>
+        <h1>马浩 <span lang="en">MA HAO</span></h1>
+        <p>苏州大学 · 光电研究与软件开发</p>
+        <small><span class="wheel-guide">滚轮航行</span><span class="touch-guide">上下滑动航行</span> · 点击星球探索</small>
+      </div>
       <canvas data-universe-canvas aria-label="滚轮或上下方向键前后航行，点击星球探索，左右键切换卫星，Esc 返回。" tabindex="0"></canvas>
       <div class="scene-labels" data-scene-labels></div>
       <header class="cosmos-header">

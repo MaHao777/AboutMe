@@ -1,14 +1,16 @@
 import {
   AdditiveBlending, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide,
-  ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial,
+  ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, ShaderMaterial, Shape, SphereGeometry, TorusGeometry, Vector2,
 } from 'three';
+import { BLACK_HOLE_CAPTURE_DISTANCE, BLACK_HOLE_HORIZON_RADIUS, BLACK_HOLE_Y, BLACK_HOLE_Z } from './universeData';
 
 /** A compact twin-drive survey craft. The bow points along the negative Z axis. */
 export class Spaceship {
   readonly group = new Group();
   private plumes: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   private driveMaterials: MeshBasicMaterial[] = [];
+  private surfaces = new Set<MeshStandardMaterial | MeshBasicMaterial>();
 
   constructor() {
     const pearl = new MeshStandardMaterial({ color: '#d1d9de', metalness: .55, roughness: .32 });
@@ -69,17 +71,17 @@ export class Spaceship {
       driveRing.position.set(side * 1.07, -.035, 1.553); this.group.add(driveRing);
 
       const plasmaMaterial = new ShaderMaterial({
-        uniforms: { throttle: { value: .15 }, tint: { value: new Color('#71d6ff') } },
+        uniforms: { throttle: { value: .15 }, tint: { value: new Color('#71d6ff') }, visibility: { value: 1 } },
         vertexShader: `varying vec2 vUv;
           void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `varying vec2 vUv; uniform float throttle; uniform vec3 tint;
+        fragmentShader: `varying vec2 vUv; uniform float throttle; uniform vec3 tint; uniform float visibility;
           void main() {
             float tail = pow(max(0.0, 1.0 - vUv.y), 2.0);
             float width = .15 + vUv.y * .08;
             float shaft = exp(-pow((vUv.x - .5) / width, 2.0) * 2.5);
             float tip = smoothstep(0.0, .045, vUv.y);
             vec3 color = mix(vec3(.77, .95, 1.0), tint, vUv.y);
-            gl_FragColor = vec4(color * (1.15 + throttle), shaft * tail * tip * (.24 + throttle * .5));
+            gl_FragColor = vec4(color * (1.15 + throttle), visibility * shaft * tail * tip * (.24 + throttle * .5));
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
@@ -111,19 +113,47 @@ export class Spaceship {
     const sensor = new Mesh(new SphereGeometry(.085, 20, 12), glass);
     sensor.scale.set(1, .55, 1.35); sensor.position.set(0, .13, -2.01);
     this.group.add(sensor);
+    this.group.traverse((part) => {
+      if (part instanceof Mesh && (part.material instanceof MeshStandardMaterial || part.material instanceof MeshBasicMaterial)) {
+        this.surfaces.add(part.material);
+      }
+    });
   }
 
-  update(distance: number, velocity: number, time: number, reducedMotion: boolean) {
+  update(distance: number, velocity: number, time: number, reducedMotion: boolean, departing: boolean, arrivalScale: number) {
+    const gap = -BLACK_HOLE_Z - distance;
+    const falling = departing && !reducedMotion;
+    const stretch = falling ? MathUtils.smoothstep(distance, BLACK_HOLE_CAPTURE_DISTANCE + 6, -BLACK_HOLE_Z - 18) : 0;
+    // Arc above the bright foreground disk so the ship dissolves against the shadow.
+    const lift = falling ? MathUtils.smoothstep(gap, 30, 62) * (1 - MathUtils.smoothstep(gap, 7, 28)) : 0;
+    // Lose the hull's silhouette before the stretched bow reaches the shadow's depth plane.
+    const opacity = falling ? MathUtils.smoothstep(gap, BLACK_HOLE_HORIZON_RADIUS + 8, 41) : 1;
+    const scale = Math.max(.001, arrivalScale);
+    this.group.scale.set(scale * (1 - .79 * stretch), scale * (1 - .68 * stretch), scale * (1 + 2.65 * stretch));
     this.group.position.z = -distance;
     const speed = Math.min(1, Math.abs(velocity) / 48);
-    this.group.position.y = reducedMotion ? 0 : Math.sin(time * 1.1) * .025;
-    this.group.rotation.z = reducedMotion ? 0 : Math.sin(time * .8) * .009 * speed;
-    this.group.rotation.x = -velocity * .00065;
+    const drift = reducedMotion ? 0 : Math.sin(time * 1.1) * .025;
+    this.group.position.y = MathUtils.lerp(drift, BLACK_HOLE_Y, stretch) + 4.2 * lift;
+    this.group.rotation.z = reducedMotion ? 0 : Math.sin(time * .8) * .009 * speed * (1 - stretch);
+    this.group.rotation.x = MathUtils.lerp(-velocity * .00065, .048, stretch) + .1 * lift;
     for (const plume of this.plumes) {
       plume.scale.z = .23 + speed * 1.35;
       plume.material.uniforms.throttle.value = .1 + speed * .85;
+      plume.material.uniforms.visibility.value = opacity * opacity * (1 - .78 * stretch);
     }
-    this.driveMaterials.forEach((material) => material.color.setRGB(.33 + speed * .35, .66 + speed * .25, .85 + speed * .15));
+    const glow = 1 - .8 * stretch;
+    this.driveMaterials.forEach((material) => {
+      material.color.setRGB((.33 + speed * .35) * glow, (.66 + speed * .25) * glow, (.85 + speed * .15) * glow);
+    });
+    for (const material of this.surfaces) {
+      material.opacity = opacity;
+      const transparent = opacity < 1;
+      if (material.transparent !== transparent) {
+        material.transparent = transparent;
+        material.needsUpdate = true;
+      }
+    }
+    return arrivalScale > .005 && opacity > .001;
   }
 }
 

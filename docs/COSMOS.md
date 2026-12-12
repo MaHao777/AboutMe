@@ -31,7 +31,6 @@
 | PlanetInfoPanel | 简介、两级详情、焦点与滚动位置 |
 | Spaceship / BlackHole | 几何飞船、速度反馈、黑洞终点 |
 | ParticleMotto / mottoTimeline | 字形采样粒子与 120 秒中英文重组时间轴 |
-| WarpTransit | 进入视界后的复位遮罩 |
 | UniverseContent / EvidenceImage | 共享详情与证据图 |
 | ContactActions | 微信号复制与失败反馈 |
 
@@ -73,4 +72,4 @@
 
 文字成形后仍有轻微呼吸、逐粒波动和横向流光，约 14% 粒子会轮流短暂游离并回归字形，保持主体可读。语言重组时常驻动作逐渐减弱，减少动态效果时关闭这些运动。英文采用全大写 `NEVER STOP`。`motto-idle-audit.json` 与 `motto-idle-*.png` 验证了成字后的实际画面变化、大写英文、两分钟重组与减少动态效果，未发现脚本或 GLSL 错误。
 
-`FlightController.transitProgress` 驱动穿越进度。相机从当前坐标和朝向连续加速靠近黑影，飞船沿世界坐标轨迹穿过中心区域。外部光学画面在暗场下结束，`WarpTransit` 遮住航线复位，并在起点淡出。减少动态效果时使用柔和暗场过渡。
+飞船驶入距黑洞中心 72 个场景单位的区域后，`FlightController` 接管航行，以入场速度继续加速。船身沿航向拉长、横向收窄，滑入中央黑影时逐渐消融，尾焰同步熄灭。镜头继续靠近视界，周边光线渐暗，航线在暗场中复位。减少动态效果时以柔和的淡入淡出完成同一次复位。
