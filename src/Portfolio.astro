@@ -1,0 +1,111 @@
+---
+import UniverseContent from './cosmos/UniverseContent.astro';
+import ContactActions from './cosmos/ContactActions.astro';
+import { universeData } from './cosmos/universeData';
+import './portfolio.css';
+import firstFrame from './horizon.webp?inline';
+const { section = '' } = Astro.props;
+const index = universeData.findIndex(g=>g.id===section);
+
+const titles = ['关于我','科研项目','工程实践','生活随笔','联系我'];
+const intros = [
+  '我在苏州大学光电科学与工程学院读大三。在实验室里，我用事件相机观察光的变化，也写代码，让这些变化变成可测量的数据。',
+  '从复原波前到识别远处的微弱目标，我关心的是，如何从噪声里分辨出有用的信号？',
+  '在约四个月的企业实习里，我参与了遥控程序适配、通信测试和机器人节点开发。',
+  '我从大二开始自学钢琴，打了八年篮球，也在公众号上写下自己的学习和生活。',
+  '欢迎聊聊光学、代码，或是最近在练的一首曲子。'
+];
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="马浩，苏州大学光电科学与工程学院。光学、事件视觉与软件开发。" />
+    {!section && ['deflection','inverse_radius'].map(name=><link rel="preload" as="fetch" href={'/black-hole/'+name+'.dat'} crossorigin="anonymous" />)}
+  <title>{section ? titles[index] + " · 马浩 · Ma Hao" : "马浩 · Ma Hao"}</title>
+  <link rel="icon" href="/favicon.svg" />
+</head>
+<body data-start={section}>
+<header class="bar">
+  <a class="brand" href="/" aria-label="马浩首页">
+    <svg viewBox="0 0 60 48" width="53" fill="none" stroke="currentColor">
+      <g transform="rotate(-24 30 24)"><circle cx="30" cy="24" r="16" stroke-width="2"/>
+      <ellipse cx="30" cy="24" rx="29" ry="5" stroke-width="1.6"/><path d="M1 24 Q30 30 59 24"/><circle cx="54" cy="12" r="2" fill="currentColor"/></g>
+    </svg>MA HAO
+  </a>
+  <nav><a aria-current={!section?"page":undefined} href="/">首页</a>{universeData.slice(0,4).map((group,i)=><a aria-current={section===group.id?'page':undefined} href={'/'+group.id+'/'}>{titles[i]}</a>)}</nav>
+  <a class="contact" aria-current={section==="contact"?"page":undefined} href="/contact/">联系我 <span>↗</span></a>
+  <button class="menu" aria-label="导航菜单" aria-expanded="false">☰</button>
+</header>
+<div class="universe" aria-hidden="true">
+  <canvas class="starlight"></canvas>
+  <div class="sky">{!section && <img src={firstFrame} alt="" fetchpriority="high" /> }<canvas></canvas></div>
+  <div class="trajectory"><i></i><i></i><b></b></div>
+</div>
+<main>
+  <noscript><a href="/about/" style="position:fixed;z-index:5;top:100px;left:6%">打开纯文字阅读版 →</a></noscript>
+  <section id="home">
+
+    <div class="intro">
+      <div class="hello">✦&emsp;你好，我是马浩</div>
+      <h1>Ma Hao<span>.</span></h1>
+      <p>苏州大学 · 光电科学与工程学院<br/>探索光学、事件视觉与人工智能的交汇。</p>
+      <a class="primary" href="/research/">浏览科研项目 <span>↗</span></a>
+    </div>
+    <div class="base">
+      <div class="social">
+        <a href="https://github.com/MaHao777" aria-label="GitHub" target="_blank" rel="noreferrer"><svg width="23" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1 1.9 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6A4.6 4.6 0 0 1 5.6 8.6c-.1-.3-.5-1.6.1-3.3 0 0 1-.3 3.4 1.3a12 12 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.3 3 .1 3.3a4.7 4.7 0 0 1 1.3 3.3c0 4.6-2.8 5.6-5.5 5.9.5.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5"/></svg></a>
+        <a href="mailto:haoma5171@gmail.com" aria-label="发送邮件"><svg width="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></a>
+      </div>
+      <a class="down" href="/profile/" aria-label="向下滚动，关于我">↓</a>
+      <button class="audio" aria-pressed="false" aria-label="环境音"><i></i><i></i><i></i><i></i><i></i></button>
+    </div>
+  </section>
+  {universeData.map((group,i)=><section class="chapter" id={group.id}>
+    <div class="heading">
+      <div class="orbit" aria-hidden="true"></div>
+      <div class="copy">
+        <h1>{titles[i]}</h1>
+        <p>{intros[i]}</p>
+        {i===4 && <a class="letter" href="mailto:haoma5171@gmail.com">haoma5171@gmail.com ↗</a>}
+      </div>
+    </div>
+    <div class="topics">{group.satellites.map((item,n)=><div class="topic" style={`--order:${n}`}>
+      <button class="entry" aria-haspopup="dialog" aria-controls="reader" data-open={item.id}>
+        {i===1 && <em aria-hidden="true">0{n+1}</em>}
+        {i===3 && <svg viewBox="0 0 48 48" width="44" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          {n===0 && <path d="M3 19v10m7-16v22m7-30v38m7-25v12m7-20v28m7-22v16m7-12v8"/>}
+          {n===1 && <g transform="rotate(28 24 24)"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40M12 8q17 16 0 32M36 8q-17 16 0 32"/></g>}
+          {n===2 && <path d="M6 42 31 17M11 37l2-16Q22 5 43 5q0 10-6 19l-10 1 6 3q-8 10-22 9Z"/>}
+        </svg>}
+        <span class="label">{item.title}{(i===1||i===2) && <small>{item.description}</small>}</span>
+        <span class="plus" aria-hidden="true">+</span>
+      </button>
+
+    </div>)}</div>
+  </section>)}
+</main>
+<footer>© Ma Hao <a href="/">返回首页 ↑</a></footer>
+<div class="singularity" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:fixed" aria-hidden="true">
+  <filter id="deflect" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage width="100%" height="100%" preserveAspectRatio="none" result="bend" />
+    <feDisplacementMap in="SourceGraphic" in2="bend" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<dialog id="reader" aria-labelledby="reading-title">
+  <button class="dismiss" aria-label="关闭详情" autofocus>×</button>
+  <div class="detail"></div>
+</dialog>
+<UniverseContent />
+<svg width="0" height="0" style="position:fixed" aria-hidden="true">
+  <filter id="gravity" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage width="144" height="144" result="field" />
+    <feDisplacementMap in="SourceGraphic" in2="field" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div class="lens" aria-hidden="true"></div>
+<ContactActions />
+<script src="./portfolio.ts"></script>
+</body></html>

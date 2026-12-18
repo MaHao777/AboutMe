@@ -4,6 +4,7 @@ uniform vec3 uObserver;
 uniform vec2 uProjectionDepth;
 uniform float uHorizonRadius, uOuterRadius, uTime, uExposure;
 uniform bool uOpticsReady;
+uniform float uJourney, uCapture;
 
 in vec3 vViewRay;
 out vec4 pixelColor;
@@ -11,7 +12,11 @@ out vec4 pixelColor;
 
 const float pi = 3.141592653589793;
 const float rad = 1.0;
+#ifdef PORTRAIT
+const float innerRadius = 2.22;
+#else
 const float innerRadius = 3.08;
+#endif
 #define IN(type) const in type
 #define OUT(type) out type
 #define Angle float
@@ -52,6 +57,9 @@ vec3 skyColor(vec3 direction) {
   float latitude = direction.y - .28 * direction.x + .09;
   float dust = exp(-latitude * latitude * 11.);
   vec3 deep = vec3(.0011,.00165,.0044);
+  #ifdef PORTRAIT
+  return vec3(.85,.77,.65)*stars*.42;
+  #endif
   return deep + vec3(.002,.004,.009) * dust + vec3(.58,.71,.90) * stars;
 }
 
@@ -110,6 +118,22 @@ vec4 diskLight(vec2 point, vec3 ray, float weight, float footprint) {
   // Fade optical depth with emissivity so the faint outskirts transmit starlight.
   float opticalDepth = edge * (1.95 * hot + .28 * exp(-across * 3.));
   float opacity = 1. - exp(-opticalDepth);
+  #ifdef PORTRAIT
+    // Advect a warped density field around the disk. Filter only the
+    // unresolved octaves so broad clouds survive near the grazing angle.
+    float orbit = atan(point.y,point.x) - uTime*.096;
+    vec2 flow = vec2(cos(orbit),sin(orbit));
+    float curl = noise(flow*5. + vec2(radius*1.3,uTime*.11));
+    float lane = radius + .38*(curl-.5);
+    float clouds = noise(flow*9.+vec2(lane*2.,lane*.6));
+    float grain = noise(flow*28.+vec2(lane*6.,curl*4.));
+    float dust = noise(flow*78.+vec2(lane*17.,grain*3.));
+    float plasma = .12 + 1.85*clouds*clouds + mix(.28,grain*.65,1.-smoothstep(.11,.45,footprint));
+    plasma *= mix(1.,.25+1.6*dust,1.-smoothstep(.03,.15,footprint));
+    float core = exp(-abs(lane-2.54)*5.);
+    light = edge*beaming*exp(-across*5.2)*(.27+1.1*curl)*plasma*plasma*(.11+core*.48);
+    tint = vec3(1.,.68,.4);
+  #endif
   return vec4(tint * light * weight * uExposure, opacity * weight);
 }
 
@@ -132,6 +156,10 @@ void main() {
   float shadow = 0.0;
   float approxShadow = sqrt(max(0.0, 1.0 - 1.0 / max(1.01, observerRadius))) * 2.598076;
 
+  #ifdef PORTRAIT
+  float eclipse = smoothstep(.09,.89,uJourney)*(1.-uCapture);
+  if(eclipse<1.){
+  #endif
   if (observerRadius <= 1.045) {
     shadow = 1.0;
     depth = 0.0;
@@ -236,6 +264,96 @@ void main() {
     }
   }
 
+  #ifdef PORTRAIT
+    // A single turbulent field follows the bent disk. Its two distant
+    // images fold down into the same tangent as the foreground at the limbs.
+    vec3 eastAxis = normalize(vec3(-uObserver.y,uObserver.x,0.));
+    vec3 northAxis = cross(uObserver/observerRadius,eastAxis);
+    vec2 q = closest*vec2(dot(ray,eastAxis),dot(ray,northAxis));
+    float gap = impact-approxShadow;
+    // Preserve the original foreground stream through the photon ring.
+    // Only the faint outskirts turn back around the projected ellipse.
+    float reach = abs(q.x);
+    float tail = smoothstep(3.45,5.9,reach);
+    float plane = q.y + .24*sqrt(max(.0,1.-tail*tail));
+    float spill = smoothstep(1.85,3.75,reach);
+    float rim = gap-.27;
+    float scatter = .0;
+    for(int layer=0;layer<2;layer++){
+      bool farSide = layer==1;
+      float lane = farSide ? rim : plane;
+      if(abs(lane)>1.75 || (farSide && (gap<-.04 || spill>.999))) continue;
+      float along = farSide ? atan(q.x,abs(q.y))*2.65 : q.x + sign(q.x)*tail*tail*.42;
+      vec2 uv = vec2(along+uTime*.22,lane);
+      float eddy = noise(uv*vec2(1.7,2.)+uTime*.04);
+      uv.y += .095*(eddy-.5)+.019*sin(uv.x*3.6+.84*eddy);
+      float gas = noise(uv*vec2(2.3,7.)+eddy);
+      float silk = noise(uv*vec2(4.,23.)+gas*1.5);
+      float dust = noise(uv*vec2(13.,57.)+silk*1.4);
+      float fleck = noise(uv*vec2(52.,95.)+dust);
+      float density = pow(.42*gas+.31*silk+.2*dust+.07*fleck,3.);
+      float width = abs(uv.y);
+      float foreground = exp(-reach*.175)*(1.-smoothstep(4.7,6.05,reach));
+      float flux = farSide ? (.55+.33*eddy)*(1.-spill)*smoothstep(-.04,.2,gap) : foreground;
+      float veil = exp(-width*5.4);
+      float core = exp(-width*24.);
+      scatter += flux*(veil*(.08+3.6*density+1.85*pow(fleck,11.))+core*(.41+gas));
+
+    }
+    scatter += .48*exp(-abs(gap-.024)*70.)+.032*exp(-abs(gap)*4.);
+    float radius = length(vec2(q.x,q.y/.145));
+    float outer = smoothstep(3.3,5.3,impact)*(1.-smoothstep(5.8,6.7,radius));
+    if(outer>0.){
+      float az = atan(q.x,-q.y/.145) + uTime*.043;
+      vec2 strand = vec2(cos(az),sin(az));
+      float grain = noise(strand*17.+radius*3.);
+      float drift = radius-5.53+.17*(grain-.5);
+      float wisps = noise(strand*36.+drift*11.);
+      scatter += outer*exp(-abs(drift)*3.1)*(.035+.38*grain*wisps);
+    }
+    light += vec3(1.,.685,.39)*scatter;
+  }
+  if(eclipse>0.){
+    // Same angular radius as the shadow. Rotate the sun around the limb
+    // and sample the surface on a sphere, keeping the terminator continuous.
+    vec2 xy = viewRay.xy*observerRadius/approxShadow;
+    float r = length(xy);
+    float z = sqrt(max(0.,1.-r*r));
+    float phase = uJourney*1.44-.78+.09*sin(uTime*.15);
+    float optics = 1.-smoothstep(.0,.82,abs(uJourney-2.));
+    float tech = 1.-smoothstep(.0,.82,abs(uJourney-3.));
+    float music = 1.-smoothstep(.0,.82,abs(uJourney-4.));
+    float signal = smoothstep(4.25,5.,uJourney);
+    vec3 sun = normalize(vec3(cos(phase),sin(phase),-.37+.36*sin(phase*1.4)));
+    vec3 normal = vec3(xy,z);
+    float diffuse = max(0.,dot(normal,sun));
+    vec2 terrain = vec2(atan(xy.x,z)+uJourney*.56+uTime*.029,asin(clamp(xy.y,-1.,1.)));
+    float relief = noise(terrain*5.);
+    relief = .55*relief+.45*noise(terrain*14.+relief);
+    relief = .64*relief+.36*noise(terrain*46.+relief*3.);
+    float grain = noise(terrain*132.+relief*5.);
+    float albedo = pow(.74*relief+.26*grain,2.4);
+    // Optical fringes, a meridian grid, fine grooves and a beacon.
+    float bands = .5+.5*sin(terrain.y*36.+relief*5.+terrain.x*1.8);
+    vec2 grid = abs(sin(terrain*vec2(16.,12.)));
+    float mesh = 1.-smoothstep(.0,.09,min(grid.x,grid.y));
+    float grooves = .5+.5*cos(terrain.y*100.+terrain.x*2.5);
+    albedo = mix(albedo,.1+.36*bands*relief,optics);
+    albedo = mix(albedo,.085+grain*.07+mesh*.38,tech);
+    albedo = mix(albedo,.08+.2*grooves+.08*bands,music);
+    float body = (.015+albedo)*(.009+diffuse*.94);
+    body += .011*mesh*tech + signal*.08*pow(max(0.,dot(normal,normalize(vec3(.5,.4,.77)))),240.);
+    float edge = pow(diffuse,3.)*exp(-z*6.);
+    float corona = (.012+pow(diffuse,5.)*.33)*exp(-abs(r-1.)*14.);
+    float surface = (body+edge)*(1.-smoothstep(.985,1.005,r))+corona;
+    surface += (.032+diffuse*1.9)*exp(-abs(r-1.)*130.);
+    float pulse = fract(uTime*.17);
+    surface += signal*.032*(1.-pulse)*exp(-abs(r-1.-pulse*.55)*120.);
+    vec3 color = mix(vec3(1.,.697,.385),vec3(.94,.87,.74),optics+tech*.65);
+    light = mix(light,color*surface,eclipse);
+    sky *= 1.-eclipse;
+  }
+  #endif
   gl_FragDepth = depth;
   gl_FragColor = vec4(light, 1.0);
   #include <tonemapping_fragment>

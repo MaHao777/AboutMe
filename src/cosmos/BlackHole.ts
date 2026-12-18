@@ -33,15 +33,19 @@ export class BlackHole {
     uHorizonRadius: { value: horizonRadius },
     uOuterRadius: { value: ACCRETION_OUTER_RADIUS / horizonRadius },
     uTime: { value: 0 },
+    uJourney: { value: 0 },
+    uCapture: { value: 0 },
     uExposure: { value: 1 },
   };
 
-  constructor(baseUrl: string, linearRayTables: boolean) {
+  readonly ready: Promise<void>;
+
+  constructor(baseUrl: string, linearRayTables: boolean, portrait = false) {
     this.group.name = 'lensed-black-hole';
     this.group.position.set(0, BLACK_HOLE_Y, BLACK_HOLE_Z);
     const material = new ShaderMaterial({
       glslVersion: GLSL3,
-      defines: linearRayTables ? { FLOAT_LINEAR: 1 } : {},
+      defines: { ...(linearRayTables && {FLOAT_LINEAR:1}), ...(portrait && {PORTRAIT:1}) },
       uniforms: this.uniforms,
       vertexShader: `
         uniform mat4 uInverseProjection;
@@ -58,8 +62,11 @@ export class BlackHole {
     backdrop.frustumCulled = false;
     backdrop.renderOrder = -100;
     this.group.add(backdrop);
-    void this.loadOptics(baseUrl, linearRayTables ? LinearFilter : NearestFilter);
+    this.ready = this.loadOptics(baseUrl, linearRayTables ? LinearFilter : NearestFilter);
   }
+
+  set capture(value: number) { this.uniforms.uCapture.value = value; }
+  set journey(value: number) { this.uniforms.uJourney.value = value; }
 
   update(dt: number, reducedMotion: boolean, exploring: boolean, camera: PerspectiveCamera) {
     if (!reducedMotion) this.uniforms.uTime.value += dt;

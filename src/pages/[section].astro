@@ -1,0 +1,8 @@
+---
+import Portfolio from '../Portfolio.astro';
+import { universeData } from '../cosmos/universeData';
+export function getStaticPaths(){
+  return universeData.map(({id})=>({params:{section:id}}));
+}
+---
+<Portfolio section={Astro.params.section} />

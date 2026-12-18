@@ -1,23 +1,21 @@
-# 马浩的宇宙 · COSMOS
+# 马浩 · Ma Hao
 
-五颗星球，十七颗卫星。基于 Astro、TypeScript 和 Three.js 的个人网站。
-
-当前主版本为 **v1.0.0（2026-10-30）**，后续开发以 `main` 为基线。发行说明见 [CHANGELOG.md](CHANGELOG.md)；旧主页仅保留在 `archive/pre-cosmos-2026-10-30` 归档标签中。
+基于 Astro、TypeScript 和 Three.js 的个人网站。首页实时渲染黑洞，滚动可切换关于我、科研项目、工程实践、生活随笔和联系我五个章节。点击条目可打开全屏阅读层。
 
 ## 本地运行
 
-需要 Node.js 22 或更新版本，当前验证使用 Node.js 24。
+使用 Node.js 24 安装依赖并启动开发服务。
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
-`/` 为宇宙主页；`/cosmos/` 保留同一入口；`/about/` 为阅读版，包含相同的 17 组详情，不需要 JavaScript 或 WebGL。本地可用 `npm run dev -- --host 127.0.0.1 --port 4323` 在 `http://127.0.0.1:4323/` 启动开发服务。
+首页为 `/`，五个章节的地址分别为 `/profile/`、`/research/`、`/internship/`、`/life/` 和 `/contact/`。`/about/` 提供无需 JavaScript 或 WebGL 的阅读版。
 
 ## 内容结构
 
-| 星球 | 卫星 |
+| 栏目 | 内容 |
 | --- | --- |
 | 基本信息 | 教育信息、获奖信息、语言能力、综合能力 |
 | 科研经历 | 波前复原、条纹锁定、微弱目标检测 |
@@ -25,47 +23,18 @@ npm run dev
 | 兴趣爱好 | 音乐和钢琴、篮球、写作 |
 | 联系方式 | QQ、微信、GitHub、Gmail |
 
-点击星球进入一级简介；滚轮或左右方向键切换卫星；点击简介展开二级详情。滚轮跟手转动，停下后轻柔吸附到最近卫星。科研与实习简介按“问题—方法—成果”组织。详情中的滚轮只用于阅读，卫星和飞船暂停，主星继续缓慢自转。单击二级正文返回一级；点击内容面板左侧的场景，或右上角叉叉，从任一级直接返回飞船视角。链接、证书图片和复制按钮保持各自操作，文字拖选和触屏阅读不会触发返回。第一次 Esc 返回简介，再次 Esc 退出探索。飞行时滚轮或上下方向键前后移动，空格停止。触屏上下滑动使用同一航行/公转控制逻辑，长文保留原生滚动。
-
-星球悬停会增加边缘柔光，展开边缘渐隐的磨砂玻璃简介。飞行时隐藏卫星标签。黑洞用本地预计算查找表实时弯折光线，生成暖白薄盘、远侧透镜弧和星空畸变。镜头接近黑影后进入暗场，复位发生在画面完全遮挡时。后方粒子文字每 120 秒在“无限进步”和“NEVER STOP”间散开重组。开启减少动态效果时，冻结盘面光流，以暗场淡入淡出完成复位，并直接切换粒子文字。
-
-粒子成字后也会轻微浮动、呼吸闪烁，并有流光扫过和少量粒子游离回归；开启减少动态效果时关闭这些动作。
-
-## 维护入口
-
-- `src/data/portfolio.ts`：17 组简介、奖项、成绩、技能证明、实习正文、联系方式。
-- `src/cosmos/universeData.ts`：五颗星球的归属、位置、材质颜色、轨道和卫星。
-- `src/cosmos/UniverseContent.astro`：17 份详情模板，同时供宇宙和阅读版使用。
-- `src/cosmos/CosmosPage.astro`：宇宙页面与生命周期。
-- `src/cosmos/PlanetInfoPanel.ts`：两级阅读、循环简介、焦点和阅读位置。
-- `src/content/projects/`：三项科研项目的完整正文及实验图说明。
-- `src/content/notes/`：三篇已公开公众号文章的标题、时间及原文链接。
-- `src/cosmos/cosmos.css`：宇宙、详情与阅读版的样式。
-
-科研与文章使用 `published: true` 过滤。TraceFormer 的 0.954117 是冻结完整系统在 24 序列上的本地验证独立复评结果；0.9338 是历史比赛提交截图中的成绩，二者不能混用。
-
-## 证书与素材
-
-`public/images/certificates/` 只包含展示副本。CET-4 / CET-6 已遮盖证件号、准考证号、报告编号、二维码及校验码；蓝桥杯证书已遮盖证件和证书号码。原始成绩 PDF 与原始个人文件不进入网站。副本由 `scripts/prepare-certificates.py` 生成，依赖 reportlab、pypdf、pypdfium2；按原文档坐标先覆盖，再只输出栅格预览。重新生成后需肉眼检查覆盖范围。
-
-学院与集萃行本班介绍附苏州大学官方来源。音乐详情展示已给定曲目的专辑封面，封面副本来自 Apple Music，并附原专辑链接；其版权属于原权利人。本地图片不依赖访客的外网连接。
-
-尚待本人补充：篮球实拍照片、更多喜欢的歌曲与封面、公众号名称/主页或二维码、自动配置功能的具体流程和截图，以及奖学金/三好学生的证书。当前篮球详情采用文字与装饰图形；未用图库照片冒充本人照片。自动配置仅展示现有记录支持的机型适配工作。
-
-## 旧版清理
-
-旧主版保留在 Git 标签 `archive/pre-cosmos-2026-10-30`，对应提交 `b00b5d4`。该版本只用于历史查阅；默认分支 `main` 和站点入口采用 COSMOS v1.0.0。
-
-已移除旧版 Professional / Personal、英文路由、旧组件、样式、无关项目内容与静态图，以及 MDX、Tailwind、Lucide 依赖。删除前含未提交变更的源码快照保存在本地 `output/archives/legacy-before-cosmos-20261028-200422.zip`；备份被 Git 忽略，也不会进入构建。原始事实底稿、materials、drafts 和历史设计记录不参与站点构建。
-
 ## 检查与构建
 
 ```powershell
-node --test scripts/cosmos-*.test.mjs
+node --test scripts/cosmos-accretion.test.mjs
 npm run lint
 npm run check
 npm run build
-npm run preview -- --host 127.0.0.1 --port 4323
+npm run preview
 ```
 
-构建结果是 `dist/` 下的三个静态页面及资源；部署时通过 `SITE_URL` 设置正式站点地址。空间交互与模块说明见 `docs/COSMOS.md`。
+构建输出位于 `dist/`。部署时通过 `SITE_URL` 设置站点地址。
+
+## 历史归档
+
+飞船探索版保存在标签 `archive/cosmos-flight-2026-12-18`（`5cc1649`）。原 `/cosmos/` 页面已从构建中移除。更早的主页保存在 `archive/pre-cosmos-2026-10-30`（`b00b5d4`）。
