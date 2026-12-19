@@ -7,13 +7,13 @@ import firstFrame from './horizon.webp?inline';
 const { section = '' } = Astro.props;
 const index = universeData.findIndex(g=>g.id===section);
 
-const titles = ['关于我','科研项目','工程实践','生活随笔','联系我'];
+const titles = ['关于我','科研项目','工程实践','个人项目','联系我'];
 const intros = [
   '我在苏州大学光电科学与工程学院读大三。在实验室里，我用事件相机观察光的变化，也写代码，让这些变化变成可测量的数据。',
-  '从复原波前到识别远处的微弱目标，我关心的是，如何从噪声里分辨出有用的信号？',
+  '光斑的偏移、条纹的漂移和远处目标的运动，都会改变传感器收到的光。我研究怎样从这些变化中提取信号。',
   '在约四个月的企业实习里，我参与了遥控程序适配、通信测试和机器人节点开发。',
-  '我从大二开始自学钢琴，打了八年篮球，也在公众号上写下自己的学习和生活。',
-  '欢迎聊聊光学、代码，或是最近在练的一首曲子。'
+  '跑实验、做汇报、整理笔记时，我常遇到一些重复的工作。为此，我写了三个工具，把代码放在 GitHub 上。',
+  '欢迎交流事件视觉与光学实验，也欢迎在 GitHub 上反馈工具的使用体验。'
 ];
 ---
 <!doctype html>
@@ -50,7 +50,7 @@ const intros = [
     <div class="intro">
       <div class="hello">✦&emsp;你好，我是马浩</div>
       <h1>Ma Hao<span>.</span></h1>
-      <p>苏州大学 · 光电科学与工程学院<br/>探索光学、事件视觉与人工智能的交汇。</p>
+      <p>苏州大学 · 光电科学与工程学院<br/>我用事件相机研究波前变化和微弱目标运动。</p>
       <a class="primary" href="/research/">浏览科研项目 <span>↗</span></a>
     </div>
     <div class="base">
@@ -74,12 +74,10 @@ const intros = [
     <div class="topics">{group.satellites.map((item,n)=><div class="topic" style={`--order:${n}`}>
       <button class="entry" aria-haspopup="dialog" aria-controls="reader" data-open={item.id}>
         {i===1 && <em aria-hidden="true">0{n+1}</em>}
-        {i===3 && <svg viewBox="0 0 48 48" width="44" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-          {n===0 && <path d="M3 19v10m7-16v22m7-30v38m7-25v12m7-20v28m7-22v16m7-12v8"/>}
-          {n===1 && <g transform="rotate(28 24 24)"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40M12 8q17 16 0 32M36 8q-17 16 0 32"/></g>}
-          {n===2 && <path d="M6 42 31 17M11 37l2-16Q22 5 43 5q0 10-6 19l-10 1 6 3q-8 10-22 9Z"/>}
+        {i===3 && <svg viewBox="0 0 48 48" width="44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d={["M5 8H43V40H5Z M12 17L20 24L12 31 M24 31H36","M4 7H44V34H4Z M24 34V42 M15 42H33 M12 25L21 17L27 22L36 13","M24 13Q14 6 4 10V37Q14 33 24 40Q34 33 44 37V10Q34 6 24 13V40"][n]} />
         </svg>}
-        <span class="label">{item.title}{(i===1||i===2) && <small>{item.description}</small>}</span>
+        <span class="label">{item.title}</span>
         <span class="plus" aria-hidden="true">+</span>
       </button>
 

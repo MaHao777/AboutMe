@@ -13,6 +13,6 @@ export const universeData = [
   { id: 'profile', index: '01', title: '基本信息', satellites: entries('education', 'awards', 'languages', 'skills') },
   { id: 'research', index: '02', title: '科研经历', satellites: entries('wavefront', 'fringe', 'detection') },
   { id: 'internship', index: '03', title: '实习经历', satellites: entries('configuration', 'testing', 'ros2') },
-  { id: 'life', index: '04', title: '兴趣爱好', satellites: entries('music', 'basketball', 'writing') },
+  { id: 'life', index: '04', title: '个人项目', satellites: entries('ssh', 'ppt', 'mind') },
   { id: 'contact', index: '05', title: '联系方式', satellites: entries('qq', 'wechat', 'github', 'gmail') },
 ];
