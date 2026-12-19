@@ -1,5 +1,5 @@
 const overlay=document.querySelector<HTMLElement>('.lens')!;
-const map=document.querySelector('feImage')!;
+const map=document.querySelector('#gravity feImage')!;
 const field=document.createElement('canvas');
 field.width=field.height=144;
 const ctx=field.getContext('2d')!;
