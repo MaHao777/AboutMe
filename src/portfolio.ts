@@ -128,8 +128,30 @@ document.addEventListener('click',event=>{
   if(!reduce.matches && Math.abs(active-pages.indexOf(page))>1) void traverse(page);
   else goTo(page);
 });
+async function loadSky(): Promise<typeof import('./sky')> {
+  try {
+    return await import('./sky');
+  } catch (error) {
+    // A rejected module URL can stay in the browser's module map.
+    const preload = document.querySelector<HTMLLinkElement>('link[data-sky]');
+    if (!preload) throw error;
+    const url = new URL(preload.href);
+    if (url.origin !== location.origin) throw error;
+    let lastError = error;
+    for (const attempt of [1, 2]) {
+      await new Promise(resolve=>setTimeout(resolve, attempt * 1000));
+      url.searchParams.set('retry', String(attempt));
+      try { return await import(/* @vite-ignore */ url.href); }
+      catch (retryError) { lastError = retryError; }
+    }
+    throw lastError;
+  }
+}
 if(sky){
-  void import('./sky').then(({animateSky})=>animateSky(sky,reduce)).catch(()=>sky.classList.add('fallback'));
+  void loadSky().then(({animateSky})=>animateSky(sky,reduce)).catch(error=>{
+    console.warn('Sky animation unavailable',error);
+    sky.classList.add('fallback');
+  });
 }
 menu.onclick = () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
 function collapse(){ menu.setAttribute('aria-expanded','false'); }

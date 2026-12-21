@@ -18,7 +18,7 @@ export function animateSky(root:HTMLElement, reduce:MediaQueryList) {
   camera.rotation.z = -.1;
   const hole = new BlackHole('/',!!context.getExtension('OES_texture_float_linear'),true);
   scene.add(hole.group);
-  let last=0,frame=0,visible=true,ready=false;
+  let last=0,frame=0,visible=true;
   let resolution=0;
   function fit(){
     const limit=holeJourney()>=.95 ? 930 : 1800;
@@ -31,7 +31,7 @@ export function animateSky(root:HTMLElement, reduce:MediaQueryList) {
   }
   function draw(now:number){
     frame=0;
-    if(!ready || document.hidden || !visible || context!.isContextLost()) return;
+    if(document.hidden || !visible || context!.isContextLost()) return;
     if(now-last>=31 || reduce.matches || holeJourney()!==Math.round(holeJourney())){
       fit();
       hole.journey = holeJourney();
@@ -54,5 +54,7 @@ export function animateSky(root:HTMLElement, reduce:MediaQueryList) {
   document.addEventListener('visibilitychange',refresh);
   document.querySelector('dialog')?.addEventListener('close',refresh);
   canvas.addEventListener('webglcontextrestored',refresh);
-  void hole.ready.then(()=>{ready=true;refresh();});
+  // Render the direct disk immediately, even if the lookup tables are still downloading.
+  refresh();
+  void hole.ready.then(refresh);
 }

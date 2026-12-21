@@ -91,9 +91,30 @@ export class BlackHole {
   private async loadOptics(baseUrl: string, filter: typeof LinearFilter | typeof NearestFilter) {
     const { signal } = this.lifetime;
     const read = async (name: string, width: number, height: number) => {
-      const response = await fetch(`${baseUrl}black-hole/${name}.dat`, { signal });
-      if (!response.ok) throw new Error(`Black hole optics request failed (${response.status})`);
-      return decodeRayTable(await response.arrayBuffer(), width, height);
+      for (let attempt = 0; ; attempt++) {
+        const packed = import.meta.env.PROD && name === 'deflection' && attempt === 0
+          && typeof DecompressionStream !== 'undefined';
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        signal.addEventListener('abort', abort);
+        const timer = setTimeout(abort, attempt ? 90000 : 45000);
+        try {
+          const url = `${baseUrl}black-hole/${name}.${packed ? 'packed' : 'dat'}`;
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error(`Black hole optics request failed (${response.status})`);
+          if (!packed) return decodeRayTable(await response.arrayBuffer(), width, height);
+          const stream = response.body!.pipeThrough(new DecompressionStream('gzip'));
+          const lanes = new Uint8Array(await new Response(stream).arrayBuffer());
+          const raw = new Uint8Array(lanes.length);
+          for (let i = 0; i < raw.length; i++) raw[i] = lanes[(i % 8) * (raw.length / 8) + (i >> 3)];
+          return decodeRayTable(raw.buffer, width, height);
+        } catch (error) {
+          if (signal.aborted || attempt >= 1) throw error;
+        } finally {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', abort);
+        }
+      }
     };
     try {
       const [deflection, radius] = await Promise.all([
