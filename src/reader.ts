@@ -7,9 +7,26 @@ let origin='50% 50%';
 let source: HTMLButtonElement;
 let reveal:Animation | undefined;
 
+const tip = dialog.querySelector<HTMLElement>('.exit-tip')!;
+const tipText = tip.textContent!;
+let tipTimer = 0;
+function showTip() {
+  clearInterval(tipTimer);
+  if (reduced.matches || !tip.offsetWidth) {
+    tip.textContent = tipText;
+    return;
+  }
+  tip.textContent = '';
+  let i = 0;
+  tipTimer = window.setInterval(() => {
+    tip.textContent = tipText.slice(0, ++i);
+    if (i === tipText.length) clearInterval(tipTimer);
+  }, 105);
+}
+
 function distance(x:number,y:number){
-  const radius=Math.min(innerWidth*.38,innerHeight*.48);
-  return Math.hypot(x-innerWidth/2,y-innerHeight/2)/radius;
+  const rect = detail.getBoundingClientRect();
+  return Math.max(0, rect.left-x, x-rect.right, rect.top-y, y-rect.bottom);
 }
 
 function iris(reverse:boolean){
@@ -27,6 +44,7 @@ function iris(reverse:boolean){
 function closeReader(){
   if(closing || !dialog.open)return;
   closing=true;
+  clearInterval(tipTimer);
   dialog.classList.add('closing');
   iris(true).onfinish=()=>{
     dialog.close();
@@ -50,18 +68,18 @@ document.querySelectorAll<HTMLButtonElement>('.entry').forEach(button=>{
     detail.style.removeProperty('--retreat');
     dialog.showModal();
     dialog.scrollTop=0;
-    armed=event.detail>0 && distance(event.clientX,event.clientY)<.91;
+    showTip();
+    armed=event.detail>0 && distance(event.clientX,event.clientY)===0;
     iris(false);
   };
 });
 
 dialog.addEventListener('pointermove',event=>{
   if(closing || event.pointerType!=='mouse' || event.buttons || innerWidth<840)return;
-  // Ignore the trip from a peripheral trigger into the reading circle.
-  const radius=distance(event.clientX,event.clientY);
-  if(radius<.91)armed=true;
+  const gap = distance(event.clientX,event.clientY);
+  if(gap===0)armed=true;
   if(!armed)return;
-  const t=Math.min(1,Math.max(0,(radius-.81)/.19));
+  const t=Math.min(1,gap/Math.min(innerWidth*.09,100));
   detail.style.setProperty('--retreat',String(t*(2-t)));
   if(t>=1 && !window.getSelection()?.toString())closeReader();
 });

@@ -85,7 +85,7 @@ export async function traverse(target:HTMLElement){
   document.body.classList.add('transit');
   try{
     await approach(true);
-    target.scrollIntoView({behavior:'instant'});
+    scrollTo({top:target.getBoundingClientRect().top+scrollY,behavior:'instant'});
     dispatchEvent(new Event('scroll'));
     await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
     await approach(false);

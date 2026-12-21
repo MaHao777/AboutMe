@@ -22,7 +22,16 @@ if (planetIds.length !== 17 || new Set(planetIds).size !== 17) throw new Error('
 
 <Wrapper data-content-detail="awards" id={anchors('awards')} class="reading-entry"><article class="cosmos-detail-document">
   <header class="cosmos-detail-heading"><h2>获奖信息</h2></header>
-  <div class="cosmos-detail-main">{awardRecords.map((award) => <section class="detail-record"><h3>{award.title}</h3>{award.description && <p>{award.description}</p>}{'image' in award && <EvidenceImage src={award.image} alt={award.alt} />}</section>)}</div>
+  <div class="award-index">
+    {['竞赛获奖','奖学金与荣誉'].map((title, i) => <section>
+      <h3>{title}</h3>
+      {awardRecords.filter(a => (a.type === '竞赛') === (i === 0)).map(award =>
+        <div class="award-line">
+          <span>{award.title === '集萃奖学金' ? '集萃实习一等奖学金（两次）' : award.title}</span>
+          {'image' in award && <a href={award.image} target="_blank" rel="noopener noreferrer" aria-label={award.alt}>证书 ↗</a>}
+        </div>)}
+    </section>)}
+  </div>
 </article></Wrapper>
 
 <Wrapper data-content-detail="languages" id={anchors('languages')} class="reading-entry"><article class="cosmos-detail-document">

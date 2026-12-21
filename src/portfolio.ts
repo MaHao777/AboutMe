@@ -124,10 +124,9 @@ document.addEventListener('click',event=>{
   const page=pages[paths.indexOf(a.pathname)];
   if(!page)return;
   event.preventDefault();
-  if(Math.abs(active-pages.indexOf(page))===pages.length-1){
-    if(reduce.matches)page.scrollIntoView({behavior:'instant'});
-    else void traverse(page);
-  }else goTo(page);
+  if(document.body.classList.contains('transit'))return;
+  if(!reduce.matches && Math.abs(active-pages.indexOf(page))>1) void traverse(page);
+  else goTo(page);
 });
 if(sky){
   void import('./sky').then(({animateSky})=>animateSky(sky,reduce)).catch(()=>sky.classList.add('fallback'));
@@ -162,3 +161,98 @@ if(sound) sound.onclick = () => {
   }
   sound.setAttribute('aria-pressed',String(!!context));
 };
+
+const destinations = document.querySelector<HTMLElement>('.destinations');
+if (destinations) {
+  const links = [...destinations.querySelectorAll('a')];
+  const [previous, next] = destinations.querySelectorAll('button');
+  let current = 0;
+  let timer = 0;
+  const scheduleSlide = () => {
+    clearTimeout(timer);
+    if (reduce.matches || document.hidden || destinations.matches(':has(:focus-visible)') ||
+        (matchMedia('(hover: hover)').matches && destinations.matches(':hover'))) return;
+    timer = window.setTimeout(() => {
+      if (scrollY < 10 && !document.body.classList.contains('transit')) slide(1);
+      else scheduleSlide();
+    }, 2000);
+  };
+  function slide(direction: number) {
+    const outgoing = links[current];
+    for (const link of links) {
+      link.getAnimations().forEach(animation => animation.cancel());
+      link.hidden = true;
+      link.inert = false;
+    }
+    current = (current + direction + links.length) % links.length;
+    links[current].hidden = false;
+    if (!reduce.matches) {
+      outgoing.hidden = false;
+      outgoing.inert = true;
+      const timing = {duration: 420, easing: 'ease-in-out'};
+      outgoing.animate([
+        {opacity: 1, transform: 'translateX(0)'},
+        {opacity: 0, offset: .46, transform: 'translateX(' + -direction*18 + 'px)'},
+        {opacity: 0, transform: 'translateX(' + -direction*22 + 'px)'}
+      ], timing).onfinish = () => { if (outgoing.inert) outgoing.hidden = true; };
+      links[current].animate([
+        {opacity: 0, transform: 'translateX(' + direction*22 + 'px)'},
+        {opacity: 0, offset: .38, transform: 'translateX(' + direction*18 + 'px)'},
+        {opacity: 1, transform: 'translateX(0)'}
+      ], timing);
+    }
+    scheduleSlide();
+  }
+  previous.onclick = () => slide(-1);
+  next.onclick = () => slide(1);
+  let startX = 0;
+  destinations.addEventListener('touchstart', e => {
+    clearTimeout(timer);
+    startX = e.touches[0].clientX;
+  }, {passive:true});
+  destinations.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 36) slide(dx < 0 ? 1 : -1);
+    else scheduleSlide();
+  });
+  for (const event of ['mouseenter','mouseleave','focusin','focusout','touchcancel'])
+    destinations.addEventListener(event, scheduleSlide);
+  document.addEventListener('visibilitychange', scheduleSlide);
+  reduce.addEventListener('change', scheduleSlide);
+  scheduleSlide();
+}
+
+const greeting = document.querySelector<HTMLElement>('.greeting');
+if (greeting) {
+  const messages = ['Welcome To\nMy Cosmos', '欢迎来到\n我的宇宙'];
+  let timer = 0;
+  let startTime = 0;
+  const type = () => {
+    const elapsed = performance.now() - startTime;
+    const durations = messages.map((text, i) => text.length * ((i ? 195 : 105) + 52) + 2780);
+    const phase = elapsed % (durations[0] + durations[1]);
+    const language = phase < durations[0] ? 0 : 1;
+    const message = messages[language];
+    const time = phase - language * durations[0];
+    const speed = language ? 195 : 105;
+    const erase = time - message.length * speed - 2500;
+    const length = erase < 0 ? Math.min(message.length, 1 + Math.floor(time / speed))
+      : Math.max(0, message.length - 1 - Math.floor(erase / 52));
+    greeting.lang = language ? 'zh-CN' : 'en';
+    const text = message.slice(0, length);
+    if (greeting.textContent !== text) greeting.textContent = text;
+    timer = window.setTimeout(type, erase < -250 ? 90 : 50);
+  };
+  const restart = () => {
+    clearTimeout(timer);
+    if (reduce.matches) {
+      greeting.lang = 'en';
+      greeting.textContent = messages[0];
+      return;
+    }
+    startTime = performance.now();
+    type();
+  };
+  reduce.addEventListener('change', restart);
+  restart();
+}
