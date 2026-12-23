@@ -41,6 +41,7 @@ const intros = [
   <canvas class="starlight"></canvas>
   <div class="sky">{!section && <img src={firstFrame} alt="" fetchpriority="high" /> }<canvas></canvas></div>
   <div class="trajectory"><i></i><i></i><b></b></div>
+  <div class="lens"></div>
 </div>
 <main>
   <noscript><a href="/about/" style="position:fixed;z-index:5;top:100px;left:6%">打开纯文字阅读版 →</a></noscript>
@@ -110,7 +111,6 @@ const intros = [
     <feDisplacementMap in="SourceGraphic" in2="field" scale="26" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
-<div class="lens" aria-hidden="true"></div>
 <ContactActions />
 <script src="./portfolio.ts"></script>
 </body></html>

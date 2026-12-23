@@ -81,7 +81,7 @@ h1{font-size:clamp(68px,18vw,110px);margin-bottom:8px}
 .base{bottom:2%}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-.lens{position:fixed;top:0;left:0;z-index:9999;width:144px;height:144px;opacity:0;pointer-events:none;backdrop-filter:url(#gravity);mask-image:radial-gradient(circle,black 50%,transparent 70%);transition:opacity .2s}
+.lens{position:absolute;top:0;left:0;width:144px;height:144px;opacity:0;pointer-events:none;backdrop-filter:url(#gravity);mask-image:radial-gradient(circle,black 50%,transparent 70%);transition:opacity .2s}
 .sky img{position:absolute;inset:0;width:100%;height:100%}
 .sky canvas{opacity:0;transition:opacity .28s ease-out}
 .sky.rendered canvas{opacity:1}
